@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Powered Quiz Generator</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">Q</div>
+        <div>
+          <h1>AI-Powered Quiz Generator</h1>
+          <p class="subtitle">Turn any topic or study material into an interactive multiple-choice quiz</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="engineStatusPill" class="pill pill-neutral">Built-in Engine Ready</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- STEP 1: SETUP / INPUT VIEW -->
+      <section id="setupView" class="card view active" aria-labelledby="setupHeading">
+        <div class="card-header">
+          <h2 id="setupHeading">1. Provide Topic or Study Material</h2>
+          <p>Enter any subject topic, upload your notes, or paste study text below.</p>
+        </div>
+
+        <form id="quizSetupForm" class="setup-form" novalidate>
+          <div class="input-mode-tabs" role="tablist" aria-label="Input Mode">
+            <button type="button" class="tab-btn active" data-mode="topic" role="tab" aria-selected="true">
+              By Topic
+            </button>
+            <button type="button" class="tab-btn" data-mode="material" role="tab" aria-selected="false">
+              Upload / Paste Material
+            </button>
+            <button type="button" class="tab-btn" data-mode="both" role="tab" aria-selected="false">
+              Topic + Material
+            </button>
+          </div>
+
+          <div id="topicGroup" class="form-group">
+            <label for="topicInput">Quiz Topic</label>
+            <input
+              type="text"
+              id="topicInput"
+              name="topic"
+              placeholder="e.g., Photosynthesis, Machine Learning, Operating Systems, World History..."
+              autocomplete="off"
+            />
+            <div class="sample-chips" aria-label="Suggested topics">
+              <span class="chip-label">Try:</span>
+              <button type="button" class="chip" data-topic="Photosynthesis">Photosynthesis</button>
+              <button type="button" class="chip" data-topic="Machine Learning">Machine Learning</button>
+              <button type="button" class="chip" data-topic="Data Structures & Algorithms">Data Structures</button>
+              <button type="button" class="chip" data-topic="Operating Systems">Operating Systems</button>
+              <button type="button" class="chip" data-topic="Databases & SQL">Databases &amp; SQL</button>
+            </div>
+          </div>
+
+          <div id="materialGroup" class="form-group hidden">
+            <div class="material-label-row">
+              <label for="materialInput">Study Material (Upload File or Paste Notes)</label>
+              <button type="button" id="loadSampleBtn" class="link-btn">Load Sample Study Notes</button>
+            </div>
+
+            <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload study material file">
+              <input
+                type="file"
+                id="fileInput"
+                accept=".txt,.md,.csv,.json,.html,.htm,.pdf"
+                hidden
+              />
+              <div class="drop-zone-content">
+                <strong>Drop a study file here</strong> or <span class="browse-link">browse files</span>
+                <small>Supports .txt, .md, .csv, .json, .html, and text-based .pdf (max 5 MB)</small>
+              </div>
+              <div id="uploadedFileBadge" class="uploaded-file hidden"></div>
+            </div>
+
+            <textarea
+              id="materialInput"
+              name="studyMaterial"
+              rows="7"
+              placeholder="Or paste lecture notes, textbook excerpts, definitions, or article text here..."
+            ></textarea>
+            <div class="textarea-meta">
+              <span id="charCountLabel">0 characters</span>
+              <button type="button" id="clearMaterialBtn" class="link-btn hidden">Clear material</button>
+            </div>
+          </div>
+
+          <div class="options-grid">
+            <div class="form-group">
+              <label for="questionCountInput">Number of Questions (min 5)</label>
+              <select id="questionCountInput" name="questionCount">
+                <option value="5" selected>5 Questions</option>
+                <option value="7">7 Questions</option>
+                <option value="10">10 Questions</option>
+                <option value="12">12 Questions</option>
+                <option value="15">15 Questions</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="difficultyInput">Difficulty Level</label>
+              <select id="difficultyInput" name="difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium" selected>Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+
+            <div class="form-group checkbox-group">
+              <label class="checkbox-label" for="instantCheckInput">
+                <input type="checkbox" id="instantCheckInput" />
+                <span>Show instant answer &amp; explanation after each selection</span>
+              </label>
+            </div>
+          </div>
+
+          <details class="ai-settings">
+            <summary>Optional: Connect External AI Model (Gemini / OpenAI)</summary>
+            <div class="ai-settings-body">
+              <p class="helper-text">
+                Works automatically without any API key using the built-in quiz engine. Optionally supply a key below for live LLM generation (kept only in memory for this session).
+              </p>
+              <div class="options-grid">
+                <div class="form-group">
+                  <label for="providerSelect">AI Provider</label>
+                  <select id="providerSelect">
+                    <option value="auto" selected>Auto (Use API key if provided, else Built-in)</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="local">Built-in Engine Only</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="apiKeyInput">API Key (Optional)</label>
+                  <input
+                    type="password"
+                    id="apiKeyInput"
+                    placeholder="Paste Gemini or OpenAI API key..."
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div id="setupError" class="alert alert-error hidden" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" id="generateBtn" class="btn btn-primary btn-lg">
+              Generate Quiz
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- STEP 2: QUIZ INTERFACE VIEW -->
+      <section id="quizView" class="card view hidden" aria-labelledby="quizTitleHeading">
+        <div class="quiz-header">
+          <div>
+            <div class="quiz-meta-badges">
+              <span id="quizDifficultyBadge" class="pill pill-accent">Medium</span>
+              <span id="quizEngineBadge" class="pill pill-neutral">Built-in Engine</span>
+            </div>
+            <h2 id="quizTitleHeading">Quiz</h2>
+          </div>
+          <div class="live-score-box">
+            <span class="live-score-label">Progress</span>
+            <strong id="liveProgressText">0 / 5 Answered</strong>
+            <span id="liveScoreText" class="live-score-sub hidden">Score: 0 / 0</span>
+          </div>
+        </div>
+
+        <div id="quizWarning" class="alert alert-warning hidden" role="status"></div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+        </div>
+
+        <nav id="questionNavPills" class="question-nav" aria-label="Question navigation"></nav>
+
+        <article id="questionCard" class="question-card">
+          <div class="question-number-row">
+            <span id="questionCounter" class="question-counter">Question 1 of 5</span>
+            <span id="questionStatusTag" class="status-tag">Unanswered</span>
+          </div>
+          <h3 id="questionPrompt" class="question-prompt"></h3>
+
+          <div id="optionsList" class="options-list" role="radiogroup" aria-labelledby="questionPrompt"></div>
+
+          <div id="instantExplanationBox" class="explanation-box hidden" aria-live="polite">
+            <div id="instantResultHeader" class="explanation-header"></div>
+            <p id="instantExplanationText"></p>
+          </div>
+        </article>
+
+        <div class="quiz-footer">
+          <button type="button" id="prevBtn" class="btn btn-secondary">Previous</button>
+          <div class="quiz-footer-right">
+            <button type="button" id="nextBtn" class="btn btn-secondary">Next Question</button>
+            <button type="button" id="submitQuizBtn" class="btn btn-primary">Submit Quiz &amp; View Score</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: RESULTS & FEEDBACK VIEW -->
+      <section id="resultsView" class="card view hidden" aria-labelledby="resultsHeading">
+        <div class="results-hero">
+          <div class="score-ring-wrap">
+            <div id="scoreRing" class="score-ring">
+              <div class="score-ring-inner">
+                <span id="finalPercentText" class="score-percent">0%</span>
+                <span id="finalFractionText" class="score-fraction">0 / 5</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="results-summary">
+            <span id="performanceBadge" class="tier-badge">Result</span>
+            <h2 id="resultsHeading">Quiz Complete!</h2>
+            <p id="performanceHeadline" class="results-headline"></p>
+            <p id="performanceRecommendation" class="results-recommendation"></p>
+
+            <div class="stats-row">
+              <div class="stat-item">
+                <span class="stat-label">Correct</span>
+                <strong id="statCorrect">0</strong>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Incorrect</span>
+                <strong id="statIncorrect">0</strong>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Time Taken</span>
+                <strong id="statTime">0s</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="results-actions">
+          <button type="button" id="backToDashboardBtn" class="btn btn-secondary">Back to Dashboard</button>
+          <button type="button" id="retakeBtn" class="btn btn-secondary">Retake Same Quiz</button>
+          <button type="button" id="newQuizBtn" class="btn btn-primary">Generate Another Quiz</button>
+        </div>
+
+        <div class="export-panel">
+          <div class="export-panel-header">
+            <div>
+              <h3>Download Visual Study Guide &amp; Results</h3>
+              <p>Includes your score, correct answers, explanations, and concept visual maps for quick recall.</p>
+            </div>
+          </div>
+          <div class="export-buttons">
+            <button type="button" id="exportPdfBtn" class="btn btn-export btn-export-pdf">
+              Download PDF (.pdf)
+            </button>
+            <button type="button" id="exportWordBtn" class="btn btn-export btn-export-word">
+              Download Word (.docx)
+            </button>
+            <button type="button" id="exportImageBtn" class="btn btn-export btn-export-img">
+              Download Image (.png)
+            </button>
+            <button type="button" id="exportBtn" class="btn btn-secondary">
+              Download Text (.txt)
+            </button>
+          </div>
+        </div>
+
+        <div class="review-section">
+          <div class="review-header">
+            <h3>Question-by-Question Review &amp; Explanations</h3>
+            <div class="review-filters">
+              <button type="button" class="filter-btn active" data-filter="all">All</button>
+              <button type="button" class="filter-btn" data-filter="incorrect">Missed Only</button>
+              <button type="button" class="filter-btn" data-filter="correct">Correct Only</button>
+            </div>
+          </div>
+          <div id="reviewList" class="review-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./core/topicKnowledge.js"></script>
+  <script src="./core/quizGenerator.js"></script>
+  <script src="./core/grader.js"></script>
+  <script src="./core/textExtractor.js"></script>
+  <script src="./visualExportCore.js"></script>
+  <script src="./visualCanvasRenderer.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
